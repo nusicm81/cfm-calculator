@@ -1,0 +1,318 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>حاسبة CFM المتقدمة</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #f4f4f4;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            text-align: right;
+        }
+        .container {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            width: 90%;
+            max-width: 500px;
+        }
+        h2 {
+            color: #333;
+            text-align: center;
+        }
+        .input-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #555;
+        }
+        input[type="number"], select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+        .radio-options {
+            margin-top: 10px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .radio-options label {
+            display: inline-block;
+            margin-left: 15px;
+            font-weight: normal;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #007BFF;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        #result {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #e9f5ff;
+            border: 1px solid #cce5ff;
+            border-radius: 4px;
+            text-align: center;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333;
+            display: none;
+        }
+        .recommendation {
+            background-color: #d4edda;
+            color: #155724;
+            padding: 15px;
+            margin-top: 15px;
+            border-radius: 4px;
+            text-align: right;
+        }
+        .recommendation h4 {
+            text-align: center;
+            margin-top: 0;
+            color: #155724;
+        }
+        .recommendation p {
+            margin: 5px 0;
+            font-weight: normal;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>حاسبة قوة السحب (CFM)</h2>
+        <div class="input-group">
+            <label for="length">الطول (بالمتر):</label>
+            <input type="number" id="length" min="0.1" step="0.1">
+        </div>
+        <div class="input-group">
+            <label for="width">العرض (بالمتر):</label>
+            <input type="number" id="width" min="0.1" step="0.1">
+        </div>
+        <div class="input-group">
+            <label for="height">الارتفاع (بالمتر):</label>
+            <input type="number" id="height" min="0.1" step="0.1">
+        </div>
+        <div class="input-group">
+            <label for="roomType">نوع الغرفة:</label>
+            <select id="roomType" onchange="toggleAdditionalOptions()">
+                <option value="15" data-type="kitchen">مطبخ (15 ACH)</option>
+                <option value="12" data-type="bathroom">حمام (12 ACH)</option>
+                <option value="8" data-type="livingroom">غرفة معيشة (8 ACH)</option>
+                <option value="6" data-type="bedroom">غرفة نوم (6 ACH)</option>
+            </select>
+        </div>
+
+        <div id="kitchenOptionsContainer" style="display:none;">
+            <div class="input-group">
+                <label>هل يوجد موقد غاز؟</label>
+                <div class="radio-options">
+                    <label><input type="radio" name="gasStove" value="yes" onclick="toggleRangeHoodOption()"> نعم</label>
+                    <label><input type="radio" name="gasStove" value="no" onclick="toggleRangeHoodOption()"> لا</label>
+                </div>
+            </div>
+        </div>
+
+        <div id="rangeHoodContainer" style="display:none;">
+            <div class="input-group">
+                <label>هل يوجد شفاط خاص بالموقد؟</label>
+                <div class="radio-options">
+                    <label><input type="radio" name="rangeHood" value="yes" onclick="toggleRangeHoodCFMInput()"> نعم</label>
+                    <label><input type="radio" name="rangeHood" value="no" onclick="toggleRangeHoodCFMInput()"> لا</label>
+                </div>
+            </div>
+        </div>
+
+        <div id="rangeHoodCFMInput" style="display:none;">
+            <div class="input-group">
+                <label for="hoodPower">قوة شفط الشفاط (م³ / ساعة):</label>
+                <input type="number" id="hoodPower" min="0">
+            </div>
+        </div>
+        
+        <div class="input-group">
+            <label for="fanInstallationType">مكان تركيب المروحة:</label>
+            <select id="fanInstallationType">
+                <option value="ceiling">سقف</option>
+                <option value="wall">جدار</option>
+            </select>
+        </div>
+        
+        <button onclick="calculateCFM()">احسب CFM</button>
+        <div id="result"></div>
+    </div>
+
+    <script>
+        function toggleAdditionalOptions() {
+            const roomType = document.getElementById('roomType').options[document.getElementById('roomType').selectedIndex].getAttribute('data-type');
+            const kitchenOptions = document.getElementById('kitchenOptionsContainer');
+            
+            kitchenOptions.style.display = 'none';
+            document.getElementById('rangeHoodContainer').style.display = 'none';
+            document.getElementById('rangeHoodCFMInput').style.display = 'none';
+            document.getElementById('result').style.display = 'none';
+
+            if (roomType === 'kitchen') {
+                kitchenOptions.style.display = 'block';
+            }
+        }
+
+        function toggleRangeHoodOption() {
+            const gasStove = document.querySelector('input[name="gasStove"]:checked');
+            const rangeHoodContainer = document.getElementById('rangeHoodContainer');
+            
+            if (gasStove && gasStove.value === 'yes') {
+                rangeHoodContainer.style.display = 'block';
+            } else {
+                rangeHoodContainer.style.display = 'none';
+                document.getElementById('rangeHoodCFMInput').style.display = 'none';
+            }
+        }
+
+        function toggleRangeHoodCFMInput() {
+            const rangeHood = document.querySelector('input[name="rangeHood"]:checked');
+            const rangeHoodInput = document.getElementById('rangeHoodCFMInput');
+
+            if (rangeHood && rangeHood.value === 'yes') {
+                rangeHoodInput.style.display = 'block';
+            } else {
+                rangeHoodInput.style.display = 'none';
+            }
+        }
+
+        function calculateCFM() {
+            const length = parseFloat(document.getElementById('length').value);
+            const width = parseFloat(document.getElementById('width').value);
+            const height = parseFloat(document.getElementById('height').value);
+            let ach = parseInt(document.getElementById('roomType').value);
+            const roomType = document.getElementById('roomType').options[document.getElementById('roomType').selectedIndex].getAttribute('data-type');
+            const fanInstallationType = document.getElementById('fanInstallationType').value;
+            
+            const allFanModels = {
+                ceiling: [
+                    { modelName: 'KDK CUH 24', cfm: 88 },
+                    { modelName: 'KDK CHH 24', cfm: 118 },
+                    { modelName: 'KDK 17 CUH', cfm: 50 },
+                    { modelName: 'KDK CHH 27', cfm: 194 },
+                    { modelName: 'KDK CDH 32', cfm: 241 },
+                    { modelName: 'KDK CDG 38', cfm: 371 }
+                ],
+                wall: [
+                    { modelName: 'KDK 15AAQ1', cfm: 180 },
+                    { modelName: 'KDK 20AUH', cfm: 383 },
+                    { modelName: 'KDK 25AUH', cfm: 533 },
+                    { modelName: 'KDK 30AUH', cfm: 671 }
+                ]
+            };
+            
+            if (isNaN(length) || isNaN(width) || isNaN(height) || length <= 0 || width <= 0 || height <= 0) {
+                alert('الرجاء إدخال أبعاد صحيحة.');
+                return;
+            }
+
+            if (roomType === 'bathroom') {
+                ach = 12;
+            }
+
+            const lengthFt = length * 3.28084;
+            const widthFt = width * 3.28084;
+            const heightFt = height * 3.28084;
+            const volumeFt3 = lengthFt * widthFt * heightFt;
+
+            let generalCfm = (volumeFt3 * ach) / 60;
+            
+            let resultText = '';
+            let totalCfm = generalCfm;
+
+            if (roomType === 'kitchen') {
+                const gasStove = document.querySelector('input[name="gasStove"]:checked');
+                const rangeHood = document.querySelector('input[name="rangeHood"]:checked');
+
+                if (gasStove && gasStove.value === 'yes') {
+                    ach = 15;
+                    generalCfm = (volumeFt3 * ach) / 60;
+                    totalCfm = generalCfm;
+                    
+                    resultText += `<p>قوة سحب المروحة العامة للمطبخ هي: <strong>${generalCfm.toFixed(2)} CFM</strong> (بناءً على ${ach} ACH).</p>`;
+
+                    if (rangeHood && rangeHood.value === 'yes') {
+                        const hoodPowerM3 = parseFloat(document.getElementById('hoodPower').value);
+                        if (!isNaN(hoodPowerM3) && hoodPowerM3 > 0) {
+                            const hoodCFM = hoodPowerM3 * 0.5886;
+                            totalCfm = generalCfm + hoodCFM;
+                            resultText += `<p>قوة سحب شفاط الموقد هي: <strong>${hoodCFM.toFixed(2)} CFM</strong>.</p>`;
+                            resultText += `<p>إجمالي قوة الشفط المطلوبة في المطبخ: <strong>${totalCfm.toFixed(2)} CFM</strong>.</p>`;
+                        } else {
+                            resultText += `<p>قوة سحب شفاط الموقد غير محددة.</p>`;
+                        }
+                    } else {
+                        resultText += `<p>لا يوجد شفاط موقد. </p>`;
+                    }
+                } else {
+                    ach = 10;
+                    generalCfm = (volumeFt3 * ach) / 60;
+                    totalCfm = generalCfm;
+                    resultText += `<p>قوة سحب المروحة العامة للمطبخ هي: <strong>${generalCfm.toFixed(2)} CFM</strong> (بناءً على ${ach} ACH).</p>`;
+                }
+            } else {
+                resultText = `<p>قوة السحب المطلوبة هي: <strong>${generalCfm.toFixed(2)} CFM</strong> (بناءً على ${ach} ACH).</p>`;
+            }
+
+            const models = allFanModels[fanInstallationType];
+            
+            models.sort((a, b) => a.cfm - b.cfm);
+            
+            let bestFan = null;
+            let bestFanCount = Infinity;
+
+            for (const fan of models) {
+                const count = Math.ceil(generalCfm / fan.cfm);
+                if (count < bestFanCount) {
+                    bestFanCount = count;
+                    bestFan = fan;
+                }
+            }
+            
+            if (bestFan && bestFanCount > 0) {
+                 resultText += `<div class="recommendation">
+                    <h4>ترشيح المروحة الأنسب:</h4>
+                    <p>لتحقيق قوة السحب المطلوبة، تحتاج إلى <strong>${bestFanCount} مروحة</strong> من موديل <strong>${bestFan.modelName}</strong> بقوة <strong>${bestFan.cfm} CFM</strong>.</p>
+                </div>`;
+            } else {
+                resultText += `<div class="recommendation">
+                    <h4>ترشيح المروحة الأنسب:</h4>
+                    <p>لا يتوفر موديل مناسب ضمن القائمة لتلبية متطلبات قوة السحب.</p>
+                </div>`;
+            }
+
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = resultText;
+            resultDiv.style.display = 'block';
+        }
+
+        window.onload = toggleAdditionalOptions;
+    </script>
+</body>
+</html>
